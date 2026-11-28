@@ -16,25 +16,31 @@ export function configureAws() {
     console.error('Missing .env variables:', missing);
   }
 
-  const rawDomain = import.meta.env.VITE_COGNITO_DOMAIN || '';
-  const cleanDomain = rawDomain.replace(/^https?:\/\//, '').replace(/\/$/, '');
+  /*const rawDomain = import.meta.env.VITE_COGNITO_DOMAIN || '';
+  const cleanDomain = rawDomain.replace(/^https?:\/\//, '').replace(/\/$/, '');*/
 
   Amplify.configure({
-    Auth: {
-      Cognito: {
-        userPoolId: import.meta.env.VITE_COGNITO_USER_POOL_ID,
-        userPoolClientId: import.meta.env.VITE_COGNITO_USER_POOL_CLIENT_ID,
-        identityPoolId: import.meta.env.VITE_COGNITO_IDENTITY_POOL_ID,
-        loginWith: {
-          oauth: {
-            domain: cleanDomain,
-            scopes: ['openid', 'email', 'profile'],
-            redirectSignIn: [import.meta.env.VITE_REDIRECT_SIGN_IN],
-            redirectSignOut: [import.meta.env.VITE_REDIRECT_SIGN_OUT],
-            responseType: 'code',
-          },
+  Auth: {
+    Cognito: {
+      userPoolId: import.meta.env.VITE_COGNITO_USER_POOL_ID,
+      userPoolClientId: import.meta.env.VITE_COGNITO_USER_POOL_CLIENT_ID,
+      identityPoolId: import.meta.env.VITE_COGNITO_IDENTITY_POOL_ID,
+      loginWith: {
+        oauth: {
+          domain: import.meta.env.VITE_COGNITO_DOMAIN,
+          scopes: ['openid', 'email', 'profile'],
+          redirectSignIn: [window.location.origin],
+          redirectSignOut: [window.location.origin],
+          responseType: 'code',
         },
       },
     },
-  });
+  },
+  Storage: {
+    S3: {
+      bucket: (import.meta.env.VITE_S3_BUCKET || '').trim(),
+      region: (import.meta.env.VITE_AWS_REGION || 'ap-southeast-2').trim(),
+    },
+  },
+});
 }
