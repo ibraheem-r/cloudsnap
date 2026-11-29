@@ -29,6 +29,7 @@ async function apiRequest(path, options = {}) {
   }
   return data;
 }
+
 const bucketName = (import.meta.env.VITE_S3_BUCKET || '').trim();
 if (!bucketName) {
   throw new Error('VITE_S3_BUCKET is missing. Check .env and restart Vite.');
@@ -64,8 +65,8 @@ export async function deletePhotoFromS3(s3Key) {
   await remove({ path: s3Key });
 }
 
-export async function fetchPhotos({ mineOnly = false } = {}) {
-  const query = mineOnly ? '?mine=true' : '';
+export async function fetchPhotos({ mineOnly = false, mine = false } = {}) {
+  const query = mineOnly || mine ? '?mine=true' : '';
   const data = await apiRequest(`/photos${query}`, { method: 'GET' });
   return data.photos || [];
 }
@@ -79,5 +80,16 @@ export async function createPhotoMetadata({ title, description, s3Key }) {
 }
 
 export async function deletePhotoMetadata(photoId) {
-  return apiRequest(`/photos/${photoId}`, { method: 'DELETE' });
+  return apiRequest(`/photos/${encodeURIComponent(photoId)}`, { method: 'DELETE' });
+}
+
+export async function deletePhoto(photoId, s3Key) {
+  await deletePhotoMetadata(photoId);
+  if (s3Key) {
+    try {
+      await deletePhotoFromS3(s3Key);
+    } catch (err) {
+      console.warn('S3 object removal skipped or failed:', err);
+    }
+  }
 }
